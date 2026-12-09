@@ -10,20 +10,8 @@ const express = require('express');
  * attaches to every /api request as an `Authorization: Bearer <token>` header.
  */
 
-const {
-  JWT_SECRET,
-  JWT_EXPIRES_IN = '30d',
-  AUTH_USERNAME,
-  AUTH_PASSWORD,
-} = process.env;
+const { JWT_SECRET, JWT_EXPIRES_IN, AUTH_USERNAME, AUTH_PASSWORD } = require('../config').settings;
 
-if (!JWT_SECRET || !AUTH_USERNAME || !AUTH_PASSWORD) {
-  console.error(
-    '❌ Missing auth env vars. Set JWT_SECRET, AUTH_USERNAME and AUTH_PASSWORD in server/.env'
-  );
-  // Don't hard-exit here — let the server boot so dev can see a clearer error
-  // at request time. But log loudly.
-}
 
 /**
  * Constant-time string compare to avoid timing side-channels on password check.

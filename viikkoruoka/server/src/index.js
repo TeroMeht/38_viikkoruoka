@@ -1,4 +1,4 @@
-require('dotenv').config();
+const { settings, redacted } = require('../config');   // config.js sits in server/, index.js in server/src/
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
@@ -6,16 +6,18 @@ const { testConnection } = require('./db');
 const { router: authRouter, requireAuth } = require('./auth');
 
 const app = express();
-const PORT = process.env.PORT || 3001;
+const isProd = settings.NODE_ENV === 'production';
+const PORT = settings.PORT;
 
 // ── Middleware ──────────────────────────────────────────────
 app.use(cors({
-  origin: process.env.NODE_ENV === 'production'
-    ? process.env.CLIENT_ORIGIN || true
+  origin: isProd
+    ? settings.CLIENT_ORIGIN || true
     : 'http://localhost:5173',
   credentials: true,
 }));
 app.use(express.json());
+
 
 // ── Public routes ──────────────────────────────────────────
 app.use('/api/auth', authRouter);

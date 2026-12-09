@@ -1,0 +1,22 @@
+services:
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: viikkoruoka
+      POSTGRES_USER: appuser
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  backend:
+    build: ./server
+    depends_on:
+      - postgres
+    environment:
+      DATABASE_URL: postgresql://appuser:${POSTGRES_PASSWORD}@postgres:5432/viikkoruoka
+    ports:
+      - "3001:3001"
+
+volumes:
+  postgres_data:
