@@ -24,7 +24,7 @@ const dotenv = require('dotenv');
 const PROJECT = 'viikkoruoka';                 // -> <ENV_REPO>/viikkoruoka.env
 const ENV_REPO =
   process.env.ENV_REPO ||
-  (process.platform === 'win32' ? 'C:/codebase/env-repo' : '/home/tero/etc/env-repo');
+  (process.platform === 'win32' ? 'C:/codebase/env-repo' : '/etc/env-repo');
 const ENV_FILE = path.join(ENV_REPO, `${PROJECT}.env`);
 
 // Libraries such as Express read NODE_ENV straight from process.env, so the
