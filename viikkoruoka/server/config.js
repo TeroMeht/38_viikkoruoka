@@ -44,6 +44,7 @@ const SCHEMA = {
   JWT_SECRET:     { type: 'string', required: true, secret: true },
   NODE_ENV:       { type: 'string'},
   PORT:           { type: 'int'},
+  TRUST_PROXY:    { type: 'int', default: 0 },  
 };
 
 // ── Loader ─────────────────────────────────────────────────────────

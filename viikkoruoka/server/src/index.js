@@ -6,6 +6,8 @@ const { testConnection } = require('./db');
 const { router: authRouter, requireAuth } = require('./auth');
 
 const app = express();
+if (settings.TRUST_PROXY) app.set('trust proxy', settings.TRUST_PROXY);
+
 const isProd = settings.NODE_ENV === 'production';
 const PORT = settings.PORT;
 

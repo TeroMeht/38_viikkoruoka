@@ -1,14 +1,17 @@
 const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const express = require('express');
+const { rateLimit } = require('express-rate-limit');
 
-/**
- * Shared-password auth for Viikkoruoka.
- *
- * Every family member signs in with the same AUTH_USERNAME / AUTH_PASSWORD
- * set in server/.env. A successful login gets back a JWT that the client
- * attaches to every /api request as an `Authorization: Bearer <token>` header.
- */
+// ── Brute-force protection for the login route ──────────────────
+const loginLimiter = rateLimit({
+  windowMs: 120 * 60 * 1000,        // 15 minutes
+  limit: 5,                       // failed attempts allowed per IP in that window
+  skipSuccessfulRequests: true,    // a correct login does not count towards the limit
+  standardHeaders: 'draft-7',      // RateLimit-* headers
+  legacyHeaders: false,
+  message: { error: 'Too many login attempts. Try again in 2 hours.' },
+});
 
 const { JWT_SECRET, JWT_EXPIRES_IN, AUTH_USERNAME, AUTH_PASSWORD } = require('../config').settings;
 
@@ -52,7 +55,7 @@ function requireAuth(req, res, next) {
 const router = express.Router();
 
 // POST /api/auth/login  { username, password }  →  { token, user }
-router.post('/login', (req, res) => {
+router.post('/login', loginLimiter, (req, res) => {
   if (!JWT_SECRET || !AUTH_USERNAME || !AUTH_PASSWORD) {
     return res.status(500).json({
       error: 'Server auth is not configured. Check JWT_SECRET, AUTH_USERNAME and AUTH_PASSWORD in server/.env',
