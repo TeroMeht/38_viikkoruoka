@@ -34,7 +34,7 @@ services:
     volumes:
       - ${ENV_REPO_HOST:-/mnt/c/codebase/env-repo}:/etc/env-repo:ro
     ports:
-      - "127.0.0.1:3001:3001"
+      - "3001:3001"
 
 volumes:
   postgres_data:
