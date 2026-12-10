@@ -1,22 +1,40 @@
 services:
   postgres:
     image: postgres:17
+    container_name: viikkoruoka-postgres
     restart: unless-stopped
     environment:
       POSTGRES_DB: viikkoruoka
-      POSTGRES_USER: appuser
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_PASS}
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d viikkoruoka"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
   backend:
-    build: ./server
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    container_name: viikkoruoka-backend
+    restart: unless-stopped
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
     environment:
-      DATABASE_URL: postgresql://appuser:${POSTGRES_PASSWORD}@postgres:5432/viikkoruoka
+      ENV_REPO: /etc/env-repo
+      NODE_ENV: production
+      PORT: 3001
+      DATABASE_URL: postgresql://postgres:${DB_PASS}@postgres:5432/viikkoruoka
+    volumes:
+      - ${ENV_REPO_HOST:-/mnt/c/codebase/env-repo}:/etc/env-repo:ro
     ports:
-      - "3001:3001"
+      - "127.0.0.1:3001:3001"
 
 volumes:
   postgres_data:
