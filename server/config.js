@@ -1,40 +1,19 @@
 'use strict';
-/**
- * server/config.js: typed settings loaded from a separate env-repo folder.
- *
- * Same idea as the Python Settings class (pydantic-settings). Priority:
- *   1. real environment variables   (Render, systemd, your shell)
- *   2. <ENV_REPO>/<PROJECT>.env     (the env-repo file)
- *   3. defaults in SCHEMA below
- *
- * A missing env file is not an error (like pydantic). A missing required
- * value or a value of the wrong type is: the app refuses to start and the
- * message lists every problem at once.
- *
- * Usage:   const { settings } = require('./config');
- *          settings.PORT   // already a number
- *
- * To reuse in another JS project: copy this file, change PROJECT and SCHEMA.
- */
+
 const fs = require('fs');
 const path = require('path');
 const dotenv = require('dotenv');
+const os = require('os');
 
-// ── Where the env file lives ───────────────────────────────────────
-const PROJECT = 'viikkoruoka';                 // -> <ENV_REPO>/viikkoruoka.env
+
 const ENV_REPO =
   process.env.ENV_REPO ||
-  (process.platform === 'win32' ? 'C:/codebase/env-repo' : '/etc/env-repo');
-const ENV_FILE = path.join(ENV_REPO, `${PROJECT}.env`);
+  (process.platform === 'win32' ? 'C:/codebase/env-repo' : path.join(os.homedir(), 'codebase', 'env-repo'));
+const ENV_FILE = path.join(ENV_REPO, '38_viikkoruoka.env');
 
-// Libraries such as Express read NODE_ENV straight from process.env, so the
-// loaded values are also copied there (only where nothing is set yet).
-const EXPORT_TO_PROCESS_ENV = true;
+
 
 // ── What the app needs ─────────────────────────────────────────────
-// type: 'string' | 'int' | 'float' | 'bool'
-// required: true means no default, startup fails if it is missing
-// secret: true means hidden by redacted()
 const SCHEMA = {
 
   AUTH_PASSWORD:  { type: 'string', required: true, secret: true },
@@ -116,13 +95,7 @@ function load(schema) {
     );
   }
 
-  if (EXPORT_TO_PROCESS_ENV) {
-    for (const [key, value] of Object.entries(settings)) {
-      if (value !== '' && value != null && (process.env[key] === undefined || process.env[key] === '')) {
-        process.env[key] = String(value);
-      }
-    }
-  }
+
   return { settings: Object.freeze(settings), fileFound: fileValues !== null };
 }
 
