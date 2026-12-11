@@ -1,6 +1,6 @@
 # 🌿 38_viikkoruoka
 
-A full-stack mobile-first meal planning and grocery management application.
+A full-stack mobile-first meal planning and grocery management application. The idea is to put together weekly grocery shopping list so that users can update pantry inventory, and decide what recipes require ingredients from the store.
 
 This project allows users to manage:
 
@@ -8,6 +8,8 @@ This project allows users to manage:
 - Recipes
 - Shopping lists
 - Family-shared grocery planning
+
+Missing ingredients are brought to the shopping list and user will update it as he goes through the store. Checked items will be dropped to bottom of that page.
 
 The application consists of:
 
@@ -63,7 +65,7 @@ The drawing below shows the setup as it runs today: Funnel, the VM, and the Dock
 
 ---
 
-# Local Development
+# Local Development for developing
 
 ## Prerequisites
 
@@ -130,87 +132,6 @@ scp viikkoruoka.sql tero@VM_IP:/home/tero/
 
 ---
 
-# Hetzner VM Deployment
-
-## Connect to VM
-
-```bash
-ssh tero@VM_IP
-```
-
-## Clone Repository
-
-```bash
-git clone git@github.com:YOUR_USERNAME/38_viikkoruoka.git
-```
-
-## Select Branch
-
-```bash
-git checkout test
-git pull
-```
-
----
-
-# Environment Configuration
-
-## Application Environment Repository
-
-```bash
-sudo mkdir -p /etc/env-repo
-sudo cp viikkoruoka.env /etc/env-repo/
-```
-
-Verify:
-
-```bash
-ls /etc/env-repo
-```
-
-Expected:
-
-```text
-38_viikkoruoka.env
-```
-
-## Docker Compose Environment
-
-Create `.env`:
-
-```bash
-nano .env
-```
-
-Example:
-
-```env
-DB_PASS=supersecretpassword
-ENV_REPO_HOST=/etc/env-repo
-```
-
----
-
-# Docker Permissions
-
-```bash
-sudo usermod -aG docker $USER
-```
-
-Logout and reconnect:
-
-```bash
-exit
-ssh tero@VM_IP
-```
-
-Verify:
-
-```bash
-docker ps
-```
-
----
 
 # Database Restore on VM
 
@@ -289,6 +210,28 @@ WHERE table_schema='public';
 ```
 
 ---
+
+# Docker Permissions
+
+```bash
+sudo usermod -aG docker $USER
+```
+
+Logout and reconnect:
+
+```bash
+exit
+ssh tero@VM_IP
+```
+
+Verify:
+
+```bash
+docker ps
+```
+
+---
+
 
 # Running the Application
 
