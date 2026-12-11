@@ -42,6 +42,9 @@ The backend loads application configuration from:
 /codebase/env-repo/38_viikkoruoka.env
 ```
 
+![alt text](image.png)
+
+
 ---
 
 # Technology Stack
