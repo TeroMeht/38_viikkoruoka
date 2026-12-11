@@ -2,7 +2,7 @@
 
 A full-stack mobile-first meal planning and grocery management application.
 
-Viikkoruoka allows users to manage:
+This project allows users to manage:
 
 - Pantry inventory
 - Recipes
