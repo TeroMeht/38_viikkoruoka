@@ -226,14 +226,14 @@ docker ps
 
 ```bash
 docker ps # And find database name
-docker exec -it viikkoruoka-postgres psql -U postgres -l 
+docker exec -it 38_viikkoruoka-postgres psql -U postgres -l 
 
 # Define database from where to take dump
-docker exec viikkoruoka-postgres \
+docker exec 38_viikkoruoka-postgres \
 pg_dump -U postgres -d viikkoruoka > viikkoruoka-dump.sql
 
 # Verify that you have it 
-ls -lh viikkoruoka-dump.sql
+ls -lh 38_viikkoruoka-dump.sql
 
 ```
 Then if you have to move data dump from VM to local. This will copy .sql from the VM to the folder where you were operating from.
@@ -246,6 +246,7 @@ Now you should have dump on your local machine
 
 ## Restore SQL Dump
 
+# Remove old data if you had some
 Make sure that first you drop old one if you were using some test data.
 
 ```bash
@@ -265,7 +266,7 @@ CREATE DATABASE "38_viikkoruoka";
 Restore dump into new database
 ```bash
 docker exec -i 38_viikkoruoka-postgres \
-psql -U postgres -d 38_viikkoruoka < viikkoruoka-dump.sql
+psql -U postgres -d 38_viikkoruoka < ~/viikkoruoka-dump.sql # if you use full path this can run from project folder
 ```
 
 Verify restoring:
@@ -319,17 +320,29 @@ env_file:
     - /home/tero/codebase/env-repo/38_viikkoruoka.env # local path to env-repo on Linux host
     #- /mnt/c/codebase/env-repo/38_viikkoruoka.env # local path to env-repo on Windows host
 
+```bash
+git commit -m "whatever updates" # You have to do this both project and env-repo
+git push
+```
+
+Now move to your VM. If you don't already have repositories cloned you need to start from there.
 
 ```bash
+tero@ubuntu-4gb-hel1-1:~/codebase$ git clone git@github.com:TeroMeht/env-repo.git
+tero@ubuntu-4gb-hel1-1:~/codebase/prod$ git clone git@github.com:TeroMeht/38_viikkoruoka.git
+```
+
+Or if you have repositories already then you can just pull latest codes
+```bash
 git pull 
-docker compose up -d --build
+docker compose up -d --build # from project folder
 ```
 
 Verify:
 
 ```bash
 docker ps
-docker logs -f viikkoruoka-backend
+docker logs -f 38_viikkoruoka-backend
 ```
 
 ---
