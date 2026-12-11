@@ -42,7 +42,8 @@ The backend loads application configuration from:
 /codebase/env-repo/38_viikkoruoka.env
 ```
 
-![alt text](image.png)
+The drawing below shows the setup as it runs today: Funnel, the VM, and the Docker containers.
+!(docs/image.png)
 
 
 ---
