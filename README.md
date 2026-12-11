@@ -222,23 +222,65 @@ Verify:
 docker ps
 ```
 
+# Take data dump from running container
+
+```bash
+docker ps # And find database name
+docker exec -it viikkoruoka-postgres psql -U postgres -l 
+
+# Define database from where to take dump
+docker exec viikkoruoka-postgres \
+pg_dump -U postgres -d viikkoruoka > viikkoruoka-dump.sql
+
+# Verify that you have it 
+ls -lh viikkoruoka-dump.sql
+
+```
+Then if you have to move data dump from VM to local. This will copy .sql from the VM to the folder where you were operating from.
+
+'''bash
+scp tero@<VM_IP>:~/viikkoruoka-dump.sql .
+
+
+Now you should have dump on your local machine
+
 ## Restore SQL Dump
 
+Make sure that first you drop old one if you were using some test data.
+
 ```bash
-docker exec -i viikkoruoka-postgres \
-psql -U postgres -d viikkoruoka \
-< ~/viikkoruoka.sql
+docker exec -it 38_viikkoruoka-postgres \
+psql -U postgres
 ```
 
-List tables:
+Then run SQL
+
+```sql
+DROP DATABASE IF EXISTS "38_viikkoruoka";
+CREATE DATABASE "38_viikkoruoka";
+\q
+
+```
+
+Restore dump into new database
+```bash
+docker exec -i 38_viikkoruoka-postgres \
+psql -U postgres -d 38_viikkoruoka < viikkoruoka-dump.sql
+```
+
+Verify restoring:
 
 ```bash
-docker exec -it viikkoruoka-postgres \
-psql -U postgres -d viikkoruoka
+docker exec -it 38_viikkoruoka-postgres \
+psql -U postgres -d 38_viikkoruoka
 ```
 
 ```sql
 \dt
+
+SELECT table_name
+FROM information_schema.tables
+WHERE table_schema='public';
 ```
 
 ---
@@ -252,7 +294,7 @@ docker compose up -d --build
 Check logs:
 
 ```bash
-docker logs -f viikkoruoka-backend
+docker logs -f 38_viikkoruoka-backend
 ```
 
 Expected:
@@ -265,18 +307,23 @@ ENV: production
 
 ---
 
-# Daily Deployment Workflow
+# Deployment Workflow to Virtual Machine
 
-When updating the code in production user has to first update git repo first. The latest tested code will be pulled from there into Hetzner VM. 
+When updating the code in production user has to first update git repo first. The latest tested code will be pulled from there into Hetzner VM. Environment variables are injected using env repository. It has to be also updated. 
 
 Then on VM docker compose has to be called to build latest image.
 
+Once you are ready with latest updates and before pushing code to git. In docker.yml file change env_file paths
+
+env_file:
+    - /home/tero/codebase/env-repo/38_viikkoruoka.env # local path to env-repo on Linux host
+    #- /mnt/c/codebase/env-repo/38_viikkoruoka.env # local path to env-repo on Windows host
+
+
 ```bash
-git pull origin test
+git pull 
 docker compose up -d --build
 ```
-
-
 
 Verify:
 
@@ -336,14 +383,11 @@ docker logs -f viikkoruoka-backend
 docker compose restart
 docker compose down
 docker compose up -d --build
+docker exec -it 38_viikkoruoka-postgres psql -U postgres -l # Databases that container has
+docker exec -it 38_viikkoruoka-backend npm run db:migrate # Migrate database
+docker exec -it 38_viikkoruoka-backend npm run db:seed # Seed database
 ```
 
-Database shell:
-
-```bash
-docker exec -it viikkoruoka-postgres \
-psql -U postgres -d viikkoruoka
-```
 
 ---
 

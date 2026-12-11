@@ -1,5 +1,5 @@
 {
-  "name": "viikkoruoka",
+  "name": "38_viikkoruoka",
   "version": "1.0.0",
   "private": true,
   "description": "Weekly grocery planner — single-package layout (server + client in one).",
