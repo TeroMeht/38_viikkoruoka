@@ -1,5 +1,6 @@
 const router = require('express').Router();
 const db = require('../db');
+const { capitalize } = require('../db/util_text');
 
 /*
  * Canonical goods catalog — backs the ingredient picker and any admin UI.
@@ -11,6 +12,11 @@ const db = require('../db');
  *   PATCH  /api/goods/:id         — update any mutable field
  *   DELETE /api/goods/:id         — remove a good (fails if referenced by a recipe)
  */
+const VALID_STATUS = new Set(['have', 'need']);
+function badStatus(s) {
+  return s !== undefined && !VALID_STATUS.has(s);
+}
+
 
 router.get('/', async (req, res) => {
   try {
@@ -40,10 +46,7 @@ router.get('/', async (req, res) => {
   }
 });
 
-const VALID_STATUS = new Set(['have', 'need']);
-function badStatus(s) {
-  return s !== undefined && !VALID_STATUS.has(s);
-}
+
 
 router.post('/', async (req, res) => {
   const {
@@ -65,7 +68,7 @@ router.post('/', async (req, res) => {
        VALUES ($1,$2,$3,$4,$5,$6,
          (SELECT COALESCE(MAX(sort_order)+1,0) FROM goods))
        RETURNING *`,
-      [name.trim(), category_id, qty, is_common, status, notes]
+      [capitalize(name.trim()), category_id, qty, is_common, status, notes]
     );
     res.status(201).json(rows[0]);
   } catch (err) {
@@ -88,7 +91,7 @@ router.patch('/:id', async (req, res) => {
     const fields = [];
     const vals = [];
     let i = 1;
-    if (name !== undefined)        { fields.push(`name=$${i++}`);        vals.push(name.trim()); }
+    if (name !== undefined)        { fields.push(`name=$${i++}`);        vals.push(capitalize(name.trim())); }
     if (category_id !== undefined) { fields.push(`category_id=$${i++}`); vals.push(category_id); }
     if (qty !== undefined)         { fields.push(`qty=$${i++}`);         vals.push(qty); }
     if (is_common !== undefined)   { fields.push(`is_common=$${i++}`);   vals.push(!!is_common); }

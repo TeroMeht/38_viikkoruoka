@@ -1,5 +1,6 @@
 const router = require('express').Router();
 const db = require('../db');
+const { capitalize } = require('../db/util_text');
 
 /*
  * Pantry routes operate on *common goods* (goods.is_common = true).
@@ -73,11 +74,6 @@ router.patch('/categories/:id', async (req, res) => {
 });
 
 // DELETE /categories/:id — cascade-delete the category and its items.
-//
-// Goods used by recipes can't be hard-deleted (recipe_ingredients FK is
-// RESTRICT and we'd break the recipe). For those, we keep the good but
-// reassign it to 'Uncategorized' and flip is_common=false so it stops
-// appearing on the pantry screen. For pantry-only goods we delete outright.
 router.delete('/categories/:id', async (req, res) => {
   const client = await db.pool.connect();
   try {
@@ -147,7 +143,7 @@ router.post('/items', async (req, res) => {
   try {
     // Upsert by case-insensitive name: if a good already exists (maybe as a
     // recipe-only ingredient), flip it to is_common=true and set category/qty/status.
-    const trimmed = name.trim();
+    const trimmed = capitalize(name.trim());
     const existing = await db.query(
       `SELECT id FROM goods WHERE LOWER(TRIM(name)) = LOWER($1)`,
       [trimmed]
@@ -191,7 +187,7 @@ router.patch('/items/:id', async (req, res) => {
     const vals = [];
     let i = 1;
     if (status !== undefined)      { fields.push(`status=$${i++}`);      vals.push(status); }
-    if (name !== undefined)        { fields.push(`name=$${i++}`);        vals.push(name.trim()); }
+    if (name !== undefined)        { fields.push(`name=$${i++}`);        vals.push(capitalize(name.trim())); }
     if (qty !== undefined)         { fields.push(`qty=$${i++}`);         vals.push(qty); }
     if (category_id !== undefined) { fields.push(`category_id=$${i++}`); vals.push(category_id); }
     if (!fields.length) return res.status(400).json({ error: 'nothing to update' });
@@ -209,9 +205,7 @@ router.patch('/items/:id', async (req, res) => {
   }
 });
 
-// DELETE a common good — if it's referenced by any recipe we keep the good but
-// flip it to is_common=false so the recipe link stays intact. (Status flips
-// to 'have' so it doesn't sit on the shopping list under the recipe heading.)
+// DELETE a common good 
 router.delete('/items/:id', async (req, res) => {
   const client = await db.pool.connect();
   try {

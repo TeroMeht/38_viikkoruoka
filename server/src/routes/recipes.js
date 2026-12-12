@@ -1,5 +1,7 @@
 const router = require('express').Router();
 const db = require('../db');
+const { capitalize } = require('../db/util_text');
+
 
 /*
  * Recipe routes.
@@ -54,7 +56,7 @@ async function ensureFallbackCategory(client) {
 // we update the good's category_id (so editing an ingredient's category in
 // any recipe propagates to the canonical good). Returns the good id.
 async function upsertGoodByName(client, rawName, categoryId, fallbackCategoryId) {
-  const name = (rawName || '').trim();
+  const name = capitalize(rawName);
   if (!name) return null;
   const targetCat = categoryId || fallbackCategoryId;
   const existing = await client.query(

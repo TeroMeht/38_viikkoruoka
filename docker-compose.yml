@@ -6,7 +6,7 @@ services:
 
     env_file:
       - /home/tero/codebase/env-repo/38_viikkoruoka.env # local path to env-repo on Linux host
-      #- /mnt/c/codebase/env-repo/38_viikkoruoka.env # local path to env-repo on Windows host
+
 
     volumes:
       - postgres_data:/var/lib/postgresql/data
@@ -34,7 +34,7 @@ services:
 
     env_file:
       - /home/tero/codebase/env-repo/38_viikkoruoka.env # local path to env-repo on Linux host
-      #- /mnt/c/codebase/env-repo/38_viikkoruoka.env # local path to env-repo on Windows host
+
 
     environment:
       ENV_REPO: /codebase/env-repo

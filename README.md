@@ -352,3 +352,94 @@ docker exec -it 38_viikkoruoka-backend npm run db:seed # Seed database
 ---
 
 
+# WSL setup for docker compose with env-repo symlink
+
+Goal: the same `docker-compose.yml` works on the Windows/WSL machine and on the Linux server, with no switching of env file paths.
+
+## 1. Enable Docker's WSL integration
+
+1. Open Docker Desktop → **Settings → Resources → WSL integration**.
+2. Turn on **Enable integration with my default WSL distro** and toggle your distro on.
+3. Click **Apply & restart**.
+4. Open a **new** WSL terminal and check that a Linux Docker is used:
+
+```bash
+type -a docker
+```
+
+`/usr/bin/docker` should be listed. If only `/mnt/c/Program Files/Docker/...` appears, the integration is not active yet.
+
+## 2. Create the symlink to env-repo
+
+The server uses `/home/tero/codebase/env-repo`. Make the same path exist in WSL and point it to the Windows folder:
+
+```bash
+sudo mkdir -p /home/tero/codebase
+sudo ln -s /mnt/c/codebase/env-repo /home/tero/codebase/env-repo
+```
+
+Order of `ln -s`: `<real target> <new link path>`.
+
+## 3. Verify the symlink
+
+```bash
+ls -l /home/tero/codebase/
+ls /home/tero/codebase/env-repo/
+```
+
+Expected output:
+
+```text
+lrwxrwxrwx 1 root root 24 ... env-repo -> /mnt/c/codebase/env-repo
+```
+
+The second command should list the env files, including `38_viikkoruoka.env`.
+
+## 4. Use only the server path in docker-compose.yml
+
+```yaml
+services:
+  postgres:
+    env_file:
+      - /home/tero/codebase/env-repo/38_viikkoruoka.env
+
+  backend:
+    env_file:
+      - /home/tero/codebase/env-repo/38_viikkoruoka.env
+    environment:
+      ENV_REPO: /codebase/env-repo
+    volumes:
+      - /home/tero/codebase/env-repo:/codebase/env-repo:ro
+```
+
+## 5. Start the stack
+
+```bash
+cd /mnt/c/codebase/prod/38_viikkoruoka
+docker compose up -d --build
+```
+
+Check that the mount works inside the container:
+
+```bash
+docker exec 38_viikkoruoka-backend ls /codebase/env-repo
+```
+
+## Troubleshooting
+
+- **Path becomes `C:\...\mnt\c\...` in the error:** the Windows `docker.exe` is running. Redo step 1, or call the Linux binary directly with `/usr/bin/docker compose up -d --build`.
+- **`ls -l` shows `drwxr-xr-x` instead of `lrwxrwxrwx`:** a real directory already exists at the link path (Docker creates one when a bind-mount source is missing). Fix it:
+
+```bash
+sudo rm /home/tero/codebase/env-repo/env-repo   # only if a misplaced link is inside
+sudo rmdir /home/tero/codebase/env-repo         # works only on an empty directory
+sudo ln -s /mnt/c/codebase/env-repo /home/tero/codebase/env-repo
+```
+
+- **Remove the symlink (leaves the real files untouched):**
+
+```bash
+sudo rm /home/tero/codebase/env-repo
+```
+
+Do not add `-r` or a trailing slash.

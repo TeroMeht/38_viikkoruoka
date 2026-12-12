@@ -14,10 +14,10 @@ export default function Header({ categories, onSignOut }) {
       flexShrink: 0,
     }}>
       <div>
-        <div style={{ fontFamily: "'DM Serif Display', serif", fontSize: 22, color: 'var(--mint)' }}>
+        <div style={{ fontFamily: "'DM Serif Display', serif", fontSize: 25, color: 'var(--mint)' }}>
           Viikkoruoka
         </div>
-        <div style={{ fontSize: 11, color: 'var(--sage)', marginTop: 2, opacity: 0.85 }}>
+        <div style={{ fontSize: 13, color: 'var(--sage)', marginTop: 2, opacity: 0.85 }}>
           Weekly Grocery Planner
         </div>
       </div>

@@ -7,19 +7,19 @@
   --cream:       #f5f0e8;
   --cream-dark:  #ede7d9;
   --parchment:   #faf7f2;
-  --ink:         #1c1c1a;
-  --ink-mid:     #3a3a36;
-  --ink-soft:    #6b6b62;
-  --ink-faint:   #9a9a90;
+  --ink:         #111110;   /* was #1c1c1a, main text */
+  --ink-mid:     #2a2a27;  /* was #3a3a36 */
+  --ink-soft:    #2a2a27;   /* was #6b6b62, labels, secondary text */
+  --ink-faint:   #2a2a27;   /* was #9a9a90, hints, empty states, gray badges */
   --rust:        #c4512a;
   --rust-light:  #f5e8e2;
   --amber:       #c4872a;
   --amber-light: #faf0dc;
-  --r:           12px;
-  --r-sm:        8px;
+  --r:           16px;
+  --r-sm:        12px;
   --r-lg:        18px;
-  --tab-h:       64px;
-  --header-h:    60px;
+  --tab-h:       70px;
+  --header-h:    80px;
 }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
