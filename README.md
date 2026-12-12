@@ -1,0 +1,354 @@
+# 🌿 38_viikkoruoka
+
+A full-stack mobile-first meal planning and grocery management application. The idea is to put together weekly grocery shopping list so that users can update pantry inventory, and decide what recipes require ingredients from the store.
+
+This project allows users to manage:
+
+- Pantry inventory
+- Recipes
+- Shopping lists
+- Family-shared grocery planning
+
+Missing ingredients are brought to the shopping list and user will update it as he goes through the store. Checked items will be dropped to bottom of that page.
+
+The application consists of:
+
+- React + Vite frontend
+- Node.js + Express backend
+- PostgreSQL database
+- Dockerized deployment
+- Hetzner VM hosting
+
+---
+
+# Architecture
+
+Current production architecture:
+
+```text
+Hetzner VM
+│
+├── Docker
+│   ├── viikkoruoka-backend
+│   └── viikkoruoka-postgres
+│
+└── Environment Repository
+    └── /codebase/env-repo/38_viikkoruoka.env
+```
+
+Database and backend run inside Docker containers.
+
+The backend loads application configuration from:
+
+```text
+/codebase/env-repo/38_viikkoruoka.env
+```
+
+The drawing below shows the setup as it runs today: Funnel, the VM, and the Docker containers.
+![38_viikkoruoka setup](docs/image.png)
+
+
+---
+
+# Technology Stack
+
+| Layer | Technology |
+|---------|------------|
+| Frontend | React 18 + Vite |
+| Backend | Node.js + Express |
+| Database | PostgreSQL 17 |
+| Containerization | Docker + Docker Compose |
+| Hosting | Hetzner Cloud VM |
+| Remote Access | SSH |
+| Secure Access | Tailscale Funnel |
+| Source Control | GitHub |
+
+---
+
+# Local Development for developing
+
+## Prerequisites
+
+- Node.js 18+
+- Docker Desktop
+- Docker Compose
+
+Before deploying to VM it's useful to test image locally. Dependencies installations are handled by Docker image
+
+## Install Docker
+
+```Verify installation:
+
+docker -v
+docker compose version
+git --version
+```
+
+## Start Development Environment
+
+```bash
+npm run dev
+```
+
+Frontend:
+
+```text
+http://localhost:5173
+```
+
+Backend:
+
+```text
+http://localhost:3001
+```
+
+---
+
+# Database Migration to Hetzner VM
+
+## Export Database from Local Docker
+
+```bash
+docker ps
+```
+
+```bash
+docker exec -t viikkoruoka-postgres \
+pg_dump -U postgres -d viikkoruoka \
+> viikkoruoka.sql
+```
+
+Verify:
+
+```bash
+ls -lh viikkoruoka.sql
+```
+
+## Transfer SQL Dump to VM
+
+```powershell
+scp viikkoruoka.sql tero@VM_IP:/home/tero/
+```
+
+---
+
+
+# Database Restore on VM
+
+## Start PostgreSQL
+
+```bash
+docker compose up -d postgres
+```
+
+Verify:
+
+```bash
+docker ps
+```
+
+# Take data dump from running container
+
+```bash
+docker ps # And find database name
+docker exec -it 38_viikkoruoka-postgres psql -U postgres -l 
+
+# Define database from where to take dump
+docker exec 38_viikkoruoka-postgres \
+pg_dump -U postgres -d viikkoruoka > viikkoruoka-dump.sql
+
+# Verify that you have it 
+ls -lh 38_viikkoruoka-dump.sql
+
+```
+Then if you have to move data dump from VM to local. This will copy .sql from the VM to the folder where you were operating from.
+
+'''bash
+scp tero@<VM_IP>:~/viikkoruoka-dump.sql .
+
+
+Now you should have dump on your local machine
+
+## Restore SQL Dump
+
+# Remove old data if you had some
+Make sure that first you drop old one if you were using some test data.
+
+```bash
+docker exec -it 38_viikkoruoka-postgres \
+psql -U postgres
+```
+
+Then run SQL
+
+```sql
+DROP DATABASE IF EXISTS "38_viikkoruoka";
+CREATE DATABASE "38_viikkoruoka";
+\q
+
+```
+
+Restore dump into new database
+```bash
+docker exec -i 38_viikkoruoka-postgres \
+psql -U postgres -d 38_viikkoruoka < ~/viikkoruoka-dump.sql # if you use full path this can run from project folder
+```
+
+Verify restoring:
+
+```bash
+docker exec -it 38_viikkoruoka-postgres \
+psql -U postgres -d 38_viikkoruoka
+```
+
+```sql
+\dt
+
+SELECT table_name
+FROM information_schema.tables
+WHERE table_schema='public';
+```
+
+---
+
+# Docker Permissions
+
+```bash
+sudo usermod -aG docker $USER
+```
+
+Logout and reconnect:
+
+```bash
+exit
+ssh tero@VM_IP
+```
+
+Verify:
+
+```bash
+docker ps
+```
+
+---
+
+
+# Running the Application
+
+```bash
+docker compose up -d --build
+```
+
+Check logs:
+
+```bash
+docker logs -f 38_viikkoruoka-backend
+```
+
+Expected:
+
+```text
+✅ Database connected
+🌿 Viikkoruoka server running
+ENV: production
+```
+
+---
+
+# Deployment Workflow to Virtual Machine
+
+When updating the code in production user has to first update git repo first. The latest tested code will be pulled from there into Hetzner VM. Environment variables are injected using env repository. It has to be also updated. 
+
+Then on VM docker compose has to be called to build latest image.
+
+Once you are ready with latest updates and before pushing code to git. In docker.yml file change env_file paths
+
+env_file:
+    - /home/tero/codebase/env-repo/38_viikkoruoka.env # local path to env-repo on Linux host
+    #- /mnt/c/codebase/env-repo/38_viikkoruoka.env # local path to env-repo on Windows host
+
+```bash
+git commit -m "whatever updates" # You have to do this both project and env-repo
+git push
+```
+
+Now move to your VM. If you don't already have repositories cloned you need to start from there.
+
+```bash
+tero@ubuntu-4gb-hel1-1:~/codebase$ git clone git@github.com:TeroMeht/env-repo.git
+tero@ubuntu-4gb-hel1-1:~/codebase/prod$ git clone git@github.com:TeroMeht/38_viikkoruoka.git
+```
+
+Or if you have repositories already then you can just pull latest codes
+```bash
+git pull 
+docker compose up -d --build # from project folder
+```
+
+Verify:
+
+```bash
+docker ps
+docker logs -f 38_viikkoruoka-backend
+```
+
+---
+
+# Tailscale Funnel
+
+Install:
+
+```bash
+curl -fsSL https://tailscale.com/install.sh | sh
+```
+
+Login:
+
+```bash
+sudo tailscale up
+```
+
+Set hostname:
+
+```bash
+sudo tailscale set --hostname=viikkoruoka
+```
+
+Publish app:
+
+```bash
+sudo tailscale funnel --bg 3001
+```
+
+Check:
+
+```bash
+tailscale funnel status
+```
+
+Benefits:
+
+- HTTPS automatically
+- No domain purchase required
+- Secure public access
+- Encrypted traffic
+
+---
+
+# Useful Docker Commands
+
+```bash
+docker ps
+docker logs -f viikkoruoka-backend
+docker compose restart
+docker compose down
+docker compose up -d --build
+docker exec -it 38_viikkoruoka-postgres psql -U postgres -l # Databases that container has
+docker exec -it 38_viikkoruoka-backend npm run db:migrate # Migrate database
+docker exec -it 38_viikkoruoka-backend npm run db:seed # Seed database
+```
+
+
+---
+
+

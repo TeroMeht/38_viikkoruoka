@@ -1,0 +1,49 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: 38_viikkoruoka-postgres
+    restart: unless-stopped
+
+    env_file:
+      - /home/tero/codebase/env-repo/38_viikkoruoka.env # local path to env-repo on Linux host
+      #- /mnt/c/codebase/env-repo/38_viikkoruoka.env # local path to env-repo on Windows host
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+    ports:
+      - "127.0.0.1:5433:5432"
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d 38_viikkoruoka"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+
+    container_name: 38_viikkoruoka-backend
+    restart: unless-stopped
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+    env_file:
+      - /home/tero/codebase/env-repo/38_viikkoruoka.env # local path to env-repo on Linux host
+      #- /mnt/c/codebase/env-repo/38_viikkoruoka.env # local path to env-repo on Windows host
+
+    environment:
+      ENV_REPO: /codebase/env-repo
+
+    volumes:
+      - /home/tero/codebase/env-repo:/codebase/env-repo:ro
+
+    ports:
+      - "127.0.0.1:3001:3001"
+
+volumes:
+  postgres_data:
